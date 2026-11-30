@@ -2,9 +2,13 @@ package com.eric.ecommerce.service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 
+import com.eric.ecommerce.dto.OrderItemResponse;
+import com.eric.ecommerce.dto.OrderResponse;
 import com.eric.ecommerce.exceptions.EmptyCartException;
 import com.eric.ecommerce.model.Cart;
 import com.eric.ecommerce.model.CartItem;
@@ -80,6 +84,35 @@ public class OrderService {
 		cartService.clearCart(email);
 
 		return savedOrder;
+
+	}
+
+	public OrderResponse toResponse(Order order) {
+
+		List<OrderItemResponse> itemsResponse = new ArrayList<>();
+
+		for (OrderItem item : order.getItems()) {
+
+			OrderItemResponse itemResponse = new OrderItemResponse();
+			itemResponse.setProductId(item.getProduct().getId());
+			itemResponse.setNome(item.getProduct().getNome());
+			itemResponse.setPrecoUnitario(item.getPrecoUnitario());
+			itemResponse.setQuantidade(item.getQuantidade());
+			BigDecimal subtotal = item.getPrecoUnitario().multiply(BigDecimal.valueOf(item.getQuantidade()));
+			itemResponse.setSubtotal(subtotal);
+			itemsResponse.add(itemResponse);
+
+		}
+
+		OrderResponse response = new OrderResponse();
+
+		response.setId(order.getId());
+		response.setDataCriacao(order.getDataCriacao());
+		response.setStatus(order.getStatus());
+		response.setTotal(order.getTotal());
+		response.setItems(itemsResponse);
+
+		return response;
 
 	}
 
