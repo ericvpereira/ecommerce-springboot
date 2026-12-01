@@ -1,0 +1,39 @@
+package com.eric.ecommerce.controller;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.eric.ecommerce.dto.OrderResponse;
+import com.eric.ecommerce.model.Order;
+import com.eric.ecommerce.service.OrderService;
+
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+
+@RestController
+@RequestMapping("/api/orders")
+@SecurityRequirement(name = "bearerAuth")
+public class OrderController {
+
+	private final OrderService orderService;
+
+	public OrderController(OrderService orderService) {
+		this.orderService = orderService;
+	}
+
+	@PostMapping("/checkout")
+	public ResponseEntity<OrderResponse> checkout(Authentication authentication) {
+
+		String email = authentication.getName();
+
+		Order order = orderService.checkout(email);
+
+		OrderResponse response = orderService.toResponse(order);
+
+		return ResponseEntity.ok(response);
+
+	}
+
+}
