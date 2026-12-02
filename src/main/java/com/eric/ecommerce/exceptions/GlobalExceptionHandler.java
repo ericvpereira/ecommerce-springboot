@@ -137,4 +137,15 @@ public class GlobalExceptionHandler {
 
 	}
 
+	@ExceptionHandler(EmptyCartException.class)
+	public ResponseEntity<ApiError> handleEmptyCartException(EmptyCartException ex) {
+
+		Map<String, String> map = new HashMap<>();
+		map.put("cart", ex.getMessage());
+
+		ApiError apiError = new ApiError(HttpStatus.BAD_REQUEST.value(), "Carrinho vazio", map);
+
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiError);
+	}
+
 }
