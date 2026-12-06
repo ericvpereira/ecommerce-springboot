@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,6 +17,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.eric.ecommerce.dto.OrderResponse;
 import com.eric.ecommerce.exceptions.EmptyCartException;
 import com.eric.ecommerce.model.AppUser;
 import com.eric.ecommerce.model.Cart;
@@ -100,6 +102,49 @@ public class OrderServiceTest {
 		verify(orderItemRepository, times(2)).save(any(OrderItem.class));
 		verify(cartService).clearCart(email);
 		verify(cartService).getOrCreateCart(email);
+
+	}
+
+	@Test
+	void deveConverterPedidoParaResponseComTotalCorreto() {
+
+		Order order = new Order();
+
+		order.setId(1);
+		order.setDataCriacao(LocalDateTime.now());
+		order.setStatus(OrderStatus.CREATED);
+		order.setTotal(new BigDecimal("7250.00"));
+
+		Product notebook = new Product(1, null, "Notebook", new BigDecimal("4000.00"));
+
+		Product mouse = new Product(2, null, "Mouse", new BigDecimal("300.00"));
+
+		OrderItem item1 = new OrderItem(1, order, notebook, 2, new BigDecimal("3500.00"));
+
+		OrderItem item2 = new OrderItem(2, order, mouse, 1, new BigDecimal("250.00"));
+
+		order.getItems().add(item1);
+		order.getItems().add(item2);
+
+		OrderResponse response = orderService.toResponse(order);
+
+		assertEquals(1, response.getId());
+
+		assertEquals(OrderStatus.CREATED, response.getStatus());
+
+		assertEquals(new BigDecimal("7250.00"), response.getTotal());
+
+		assertEquals(2, response.getItems().size());
+
+		assertEquals(order.getDataCriacao(), response.getDataCriacao());
+
+		assertEquals(new BigDecimal("3500.00"), response.getItems().get(0).getPrecoUnitario());
+
+		assertEquals(new BigDecimal("250.00"), response.getItems().get(1).getPrecoUnitario());
+
+		assertEquals(new BigDecimal("7000.00"), response.getItems().get(0).getSubtotal());
+
+		assertEquals(new BigDecimal("250.00"), response.getItems().get(1).getSubtotal());
 
 	}
 
