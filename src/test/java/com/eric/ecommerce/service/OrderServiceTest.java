@@ -148,4 +148,43 @@ public class OrderServiceTest {
 
 	}
 
+	@Test
+	void deveManterCarrinhoQuandoOcorrerErroNoCheckout() {
+
+		String email = "usuario@email.com";
+
+		AppUser user = new AppUser(1, "Eric", email, "123456", Role.USER);
+
+		Cart cart = new Cart();
+		cart.setId(1);
+		cart.setUser(user);
+
+		Product notebook = new Product(1, null, "Notebook", new BigDecimal("3500.00"));
+
+		CartItem item = new CartItem(1, cart, notebook, 2);
+
+		cart.getItems().add(item);
+
+		when(cartService.getOrCreateCart(email)).thenReturn(cart);
+
+		when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		when(orderItemRepository.save(any(OrderItem.class)))
+				.thenThrow(new RuntimeException("Erro ao salvar item do pedido"));
+
+		RuntimeException exception = assertThrows(RuntimeException.class, () -> orderService.checkout(email));
+
+		assertEquals("Erro ao salvar item do pedido", exception.getMessage());
+
+		verify(cartService).getOrCreateCart(email);
+		verify(orderRepository).save(any(Order.class));
+		verify(orderItemRepository).save(any(OrderItem.class));
+
+		verify(cartService, never()).clearCart(email);
+
+		assertEquals(1, cart.getItems().size());
+		assertEquals(2, cart.getItems().get(0).getQuantidade());
+
+	}
+
 }
