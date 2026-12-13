@@ -1,5 +1,7 @@
 package com.eric.ecommerce.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -19,6 +21,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.eric.ecommerce.dto.OrderResponse;
+import com.eric.ecommerce.exceptions.EmptyCartException;
 import com.eric.ecommerce.model.AppUser;
 import com.eric.ecommerce.model.Order;
 import com.eric.ecommerce.model.OrderStatus;
@@ -65,6 +68,25 @@ public class OrderControllerTest {
 		verify(orderService).checkout(email);
 
 		verify(orderService).toResponse(order);
+
+	}
+
+	@Test
+	void deveRetornarBadRequestQuandoCarrinhoEstiverVazio() throws Exception {
+
+		String email = "usuario@email.com";
+
+		when(orderService.checkout(email))
+				.thenThrow(new EmptyCartException("Não é possível finalizar um carrinho vazio"));
+
+		TestingAuthenticationToken authentication = new TestingAuthenticationToken(email, null, "ROLE_USER");
+
+		mockMvc.perform(post("/api/orders/checkout").principal(authentication)).andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400)).andExpect(jsonPath("$.message").value("Carrinho vazio"))
+				.andExpect(jsonPath("$.errors.cart").value("Não é possível finalizar um carrinho vazio"));
+
+		verify(orderService).checkout(email);
+		verify(orderService, never()).toResponse(any(Order.class));
 
 	}
 
