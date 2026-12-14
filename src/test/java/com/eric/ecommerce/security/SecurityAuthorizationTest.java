@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.eric.ecommerce.config.SecurityConfig;
 import com.eric.ecommerce.controller.CartController;
 import com.eric.ecommerce.controller.CategoriaController;
+import com.eric.ecommerce.controller.OrderController;
 import com.eric.ecommerce.controller.ProductController;
 import com.eric.ecommerce.dto.CartResponse;
 import com.eric.ecommerce.dto.CategoriaDTO;
@@ -30,9 +31,11 @@ import com.eric.ecommerce.model.Cart;
 import com.eric.ecommerce.service.CartService;
 import com.eric.ecommerce.service.CategoriaService;
 import com.eric.ecommerce.service.CustomUserDetailsService;
+import com.eric.ecommerce.service.OrderService;
 import com.eric.ecommerce.service.ProductService;
 
-@WebMvcTest(controllers = { ProductController.class, CategoriaController.class, CartController.class })
+@WebMvcTest(controllers = { ProductController.class, CategoriaController.class, CartController.class,
+		OrderController.class })
 @Import({ SecurityConfig.class, JwtAuthenticationFilter.class })
 public class SecurityAuthorizationTest {
 
@@ -53,6 +56,9 @@ public class SecurityAuthorizationTest {
 
 	@MockitoBean
 	private CustomUserDetailsService userDetailsService;
+
+	@MockitoBean
+	private OrderService orderService;
 
 	@Test
 	void deveRetornar401QuandoNaoEstiverAutenticado() throws Exception {
@@ -127,6 +133,15 @@ public class SecurityAuthorizationTest {
 
 		verify(cartService).getOrCreateCart(email);
 		verify(cartService).toResponse(cart);
+
+	}
+
+	@Test
+	void deveRetornar401AoRealizarCheckoutSemAutenticacao() throws Exception {
+
+		mockMvc.perform(post("/api/orders/checkout")).andExpect(status().isUnauthorized());
+
+		verifyNoInteractions(orderService);
 
 	}
 }
