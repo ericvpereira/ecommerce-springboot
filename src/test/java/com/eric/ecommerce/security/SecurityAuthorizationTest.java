@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -27,7 +29,13 @@ import com.eric.ecommerce.controller.OrderController;
 import com.eric.ecommerce.controller.ProductController;
 import com.eric.ecommerce.dto.CartResponse;
 import com.eric.ecommerce.dto.CategoriaDTO;
+import com.eric.ecommerce.dto.OrderItemResponse;
+import com.eric.ecommerce.dto.OrderResponse;
+import com.eric.ecommerce.model.AppUser;
 import com.eric.ecommerce.model.Cart;
+import com.eric.ecommerce.model.Order;
+import com.eric.ecommerce.model.OrderStatus;
+import com.eric.ecommerce.model.Role;
 import com.eric.ecommerce.service.CartService;
 import com.eric.ecommerce.service.CategoriaService;
 import com.eric.ecommerce.service.CustomUserDetailsService;
@@ -144,4 +152,32 @@ public class SecurityAuthorizationTest {
 		verifyNoInteractions(orderService);
 
 	}
+
+	@Test
+	@WithMockUser(username = "user@email.com", roles = "USER")
+	void devePermitirCheckoutParaUsuarioAutenticado() throws Exception {
+
+		String email = "user@email.com";
+
+		AppUser user = new AppUser(1, "Eric", email, "123456", Role.USER);
+
+		Order order = new Order(1, user, LocalDateTime.now(), OrderStatus.CREATED, new BigDecimal("7000.00"),
+				new ArrayList<>());
+
+		OrderItemResponse itemResponse = new OrderItemResponse(1, "Notebook", new BigDecimal("3500.00"), 2,
+				new BigDecimal("7000.00"));
+
+		OrderResponse response = new OrderResponse(1, order.getDataCriacao(), OrderStatus.CREATED,
+				new BigDecimal("7000.00"), List.of(itemResponse));
+
+		when(orderService.checkout(email)).thenReturn(order);
+		when(orderService.toResponse(order)).thenReturn(response);
+
+		mockMvc.perform(post("/api/orders/checkout")).andExpect(status().isOk());
+
+		verify(orderService).checkout(email);
+		verify(orderService).toResponse(order);
+
+	}
+
 }
