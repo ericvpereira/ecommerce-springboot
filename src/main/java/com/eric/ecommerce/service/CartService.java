@@ -22,6 +22,8 @@ import com.eric.ecommerce.repository.CartRepository;
 import com.eric.ecommerce.repository.ProductRepository;
 import com.eric.ecommerce.repository.UserRepository;
 
+import jakarta.transaction.Transactional;
+
 @Service
 public class CartService {
 
@@ -58,6 +60,7 @@ public class CartService {
 
 	}
 
+	@Transactional
 	public Cart addProduct(String email, Integer productId, Integer quantidade) {
 
 		if (quantidade == null || quantidade < 1) {
@@ -132,6 +135,7 @@ public class CartService {
 
 	}
 
+	@Transactional
 	public Cart removeProduct(String email, Integer productId) {
 
 		Cart cart = getOrCreateCart(email);
@@ -148,6 +152,7 @@ public class CartService {
 		return cart;
 	}
 
+	@Transactional
 	public Cart updateQuantity(String email, Integer productId, Integer quantidade) {
 
 		if (quantidade == null || quantidade < 1) {
@@ -171,6 +176,7 @@ public class CartService {
 
 	}
 
+	@Transactional
 	public Cart clearCart(String email) {
 
 		Cart cart = getOrCreateCart(email);
