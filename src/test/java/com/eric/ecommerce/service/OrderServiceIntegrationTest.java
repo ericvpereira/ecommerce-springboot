@@ -2,7 +2,9 @@ package com.eric.ecommerce.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doAnswer;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -11,9 +13,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import com.eric.ecommerce.model.AppUser;
 import com.eric.ecommerce.model.Cart;
+import com.eric.ecommerce.model.CartItem;
 import com.eric.ecommerce.model.Categoria;
 import com.eric.ecommerce.model.Order;
 import com.eric.ecommerce.model.OrderItem;
@@ -34,7 +38,7 @@ public class OrderServiceIntegrationTest {
 	@Autowired
 	private OrderService orderService;
 
-	@Autowired
+	@MockitoSpyBean
 	private CartService cartService;
 
 	@Autowired
@@ -113,6 +117,57 @@ public class OrderServiceIntegrationTest {
 		assertTrue(cartItemRepository.findByCart_IdAndProduct_Id(cartId, notebookSalvo.getId()).isEmpty());
 
 		assertTrue(cartItemRepository.findByCart_IdAndProduct_Id(cartId, mouseSalvo.getId()).isEmpty());
+
+	}
+
+	@Test
+	void deveRealizarRollbackQuandoOcorrerErroNoCheckout() {
+
+		String email = "rollback@email.com";
+
+		AppUser user = new AppUser(null, "Eric", email, "123456", Role.USER);
+
+		userRepository.save(user);
+
+		Categoria eletronicos = new Categoria(null, "Eletrônicos");
+
+		Categoria eletronicosSalva = categoriaRepository.save(eletronicos);
+
+		Product notebook = new Product(null, eletronicosSalva, "Notebook", new BigDecimal("3500.00"));
+
+		Product notebookSalvo = productRepository.save(notebook);
+
+		cartService.addProduct(email, notebookSalvo.getId(), 2);
+
+		Cart cart = cartService.getOrCreateCart(email);
+
+		Integer cartId = cart.getId();
+
+		long totalItensAntes = orderItemRepository.count();
+
+		doAnswer(invocation -> {
+
+			invocation.callRealMethod();
+
+			orderRepository.flush();
+
+			throw new RuntimeException("Erro simulado durante o checkout");
+		}).when(cartService).clearCart(email);
+
+		RuntimeException exception = assertThrows(RuntimeException.class, () -> orderService.checkout(email));
+
+		assertEquals("Erro simulado durante o checkout", exception.getMessage());
+
+		assertTrue(orderRepository.findByUser_Email(email).isEmpty());
+
+		assertEquals(totalItensAntes, orderItemRepository.count());
+
+		CartItem itemRestaurado = cartItemRepository.findByCart_IdAndProduct_Id(cartId, notebookSalvo.getId())
+				.orElseThrow();
+
+		assertEquals(2, itemRestaurado.getQuantidade());
+
+		assertEquals(notebookSalvo.getId(), itemRestaurado.getProduct().getId());
 
 	}
 }
