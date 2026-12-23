@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.eric.ecommerce.dto.OrderItemResponse;
 import com.eric.ecommerce.dto.OrderResponse;
@@ -17,8 +18,6 @@ import com.eric.ecommerce.model.OrderItem;
 import com.eric.ecommerce.model.OrderStatus;
 import com.eric.ecommerce.repository.OrderItemRepository;
 import com.eric.ecommerce.repository.OrderRepository;
-
-import jakarta.transaction.Transactional;
 
 @Service
 public class OrderService {
@@ -113,6 +112,25 @@ public class OrderService {
 		response.setItems(itemsResponse);
 
 		return response;
+
+	}
+
+	@Transactional(readOnly = true)
+	public List<OrderResponse> findMyOrders(String email) {
+
+		List<Order> orders = orderRepository.findByUser_EmailOrderByDataCriacaoDesc(email);
+
+		List<OrderResponse> responses = new ArrayList<>();
+
+		for (Order order : orders) {
+
+			OrderResponse response = toResponse(order);
+
+			responses.add(response);
+
+		}
+
+		return responses;
 
 	}
 

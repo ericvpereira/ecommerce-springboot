@@ -2,6 +2,7 @@ package com.eric.ecommerce.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -10,6 +11,8 @@ import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -184,6 +187,53 @@ public class OrderServiceTest {
 
 		assertEquals(1, cart.getItems().size());
 		assertEquals(2, cart.getItems().get(0).getQuantidade());
+
+	}
+
+	@Test
+	void deveListarPedidosDoUsuarioComSucesso() {
+
+		String email = "usuario@email.com";
+
+		AppUser user = new AppUser(1, "Eric", email, "123456", Role.USER);
+
+		Order order1 = new Order(1, user, LocalDateTime.now().minusDays(1), OrderStatus.CREATED,
+				new BigDecimal("3500.00"), new ArrayList<>());
+
+		Order order2 = new Order(2, user, LocalDateTime.now(), OrderStatus.PAID, new BigDecimal("250.00"),
+				new ArrayList<>());
+
+		when(orderRepository.findByUser_EmailOrderByDataCriacaoDesc(email)).thenReturn(List.of(order2, order1));
+
+		List<OrderResponse> resultado = orderService.findMyOrders(email);
+
+		assertEquals(2, resultado.size());
+
+		assertEquals(2, resultado.get(0).getId());
+		assertEquals(1, resultado.get(1).getId());
+
+		assertEquals(OrderStatus.PAID, resultado.get(0).getStatus());
+		assertEquals(OrderStatus.CREATED, resultado.get(1).getStatus());
+
+		assertEquals(new BigDecimal("250.00"), resultado.get(0).getTotal());
+		assertEquals(new BigDecimal("3500.00"), resultado.get(1).getTotal());
+
+		verify(orderRepository).findByUser_EmailOrderByDataCriacaoDesc(email);
+
+	}
+
+	@Test
+	void deveRetornarListaVaziaQuandoUsuarioNaoPossuirPedidos() {
+
+		String email = "usuario@email.com";
+
+		when(orderRepository.findByUser_EmailOrderByDataCriacaoDesc(email)).thenReturn(List.of());
+
+		List<OrderResponse> resultado = orderService.findMyOrders(email);
+
+		assertTrue(resultado.isEmpty());
+
+		verify(orderRepository).findByUser_EmailOrderByDataCriacaoDesc(email);
 
 	}
 

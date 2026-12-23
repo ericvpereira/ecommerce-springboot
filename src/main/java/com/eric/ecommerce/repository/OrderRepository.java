@@ -10,4 +10,6 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
 
 	List<Order> findByUser_Email(String email);
 
+	List<Order> findByUser_EmailOrderByDataCriacaoDesc(String email);
+
 }

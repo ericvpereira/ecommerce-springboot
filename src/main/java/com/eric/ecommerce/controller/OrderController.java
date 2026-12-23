@@ -1,7 +1,10 @@
 package com.eric.ecommerce.controller;
 
+import java.util.List;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -33,6 +36,17 @@ public class OrderController {
 		OrderResponse response = orderService.toResponse(order);
 
 		return ResponseEntity.ok(response);
+
+	}
+
+	@GetMapping
+	public ResponseEntity<List<OrderResponse>> findMyOrders(Authentication authentication) {
+
+		String email = authentication.getName();
+
+		List<OrderResponse> responses = orderService.findMyOrders(email);
+
+		return ResponseEntity.ok(responses);
 
 	}
 
