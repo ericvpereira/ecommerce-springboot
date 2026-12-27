@@ -180,4 +180,30 @@ public class SecurityAuthorizationTest {
 
 	}
 
+	@Test
+	void deveRetornar401AoListarPedidosSemAutenticacao() throws Exception {
+
+		mockMvc.perform(get("/api/orders")).andExpect(status().isUnauthorized());
+
+		verifyNoInteractions(orderService);
+
+	}
+
+	@Test
+	@WithMockUser(username = "user@email.com", roles = "USER")
+	void devePermitirListarPedidosParaUsuarioAutenticado() throws Exception {
+
+		String email = "user@email.com";
+
+		OrderResponse response = new OrderResponse(1, LocalDateTime.now(), OrderStatus.CREATED,
+				new BigDecimal("7000.00"), List.of());
+
+		when(orderService.findMyOrders(email)).thenReturn(List.of(response));
+
+		mockMvc.perform(get("/api/orders")).andExpect(status().isOk());
+
+		verify(orderService).findMyOrders(email);
+
+	}
+
 }

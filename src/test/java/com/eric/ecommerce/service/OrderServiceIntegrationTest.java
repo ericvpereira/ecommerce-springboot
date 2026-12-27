@@ -1,12 +1,15 @@
 package com.eric.ecommerce.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doAnswer;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -15,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
+import com.eric.ecommerce.dto.OrderResponse;
 import com.eric.ecommerce.model.AppUser;
 import com.eric.ecommerce.model.Cart;
 import com.eric.ecommerce.model.CartItem;
@@ -170,4 +174,99 @@ public class OrderServiceIntegrationTest {
 		assertEquals(notebookSalvo.getId(), itemRestaurado.getProduct().getId());
 
 	}
+
+	@Test
+	void deveListarSomentePedidosDoProprioUsuario() {
+
+		String email1 = "eric@historico.com";
+
+		String email2 = "joao@historico.com";
+
+		AppUser user1 = new AppUser(null, "Eric", email1, "123456", Role.USER);
+
+		userRepository.save(user1);
+
+		AppUser user2 = new AppUser(null, "João", email2, "123456", Role.USER);
+
+		userRepository.save(user2);
+
+		Categoria tecnologia = new Categoria(null, "Tecnologia");
+
+		Categoria categoriaSalva = categoriaRepository.save(tecnologia);
+
+		Product notebook = new Product(null, categoriaSalva, "Notebook", new BigDecimal("3500.00"));
+
+		Product notebookSalvo = productRepository.save(notebook);
+
+		cartService.addProduct(email1, notebookSalvo.getId(), 2);
+
+		cartService.addProduct(email2, notebookSalvo.getId(), 1);
+
+		Order order1 = orderService.checkout(email1);
+
+		Order order2 = orderService.checkout(email2);
+
+		List<OrderResponse> resultado1 = orderService.findMyOrders(email1);
+
+		List<OrderResponse> resultado2 = orderService.findMyOrders(email2);
+
+		assertEquals(1, resultado1.size());
+		assertEquals(1, resultado2.size());
+
+		assertEquals(order1.getId(), resultado1.get(0).getId());
+		assertEquals(order2.getId(), resultado2.get(0).getId());
+
+		assertEquals(OrderStatus.CREATED, resultado1.get(0).getStatus());
+		assertEquals(OrderStatus.CREATED, resultado2.get(0).getStatus());
+
+		assertEquals(0, new BigDecimal("7000.00").compareTo(resultado1.get(0).getTotal()));
+
+		assertEquals(0, new BigDecimal("3500.00").compareTo(resultado2.get(0).getTotal()));
+
+		assertNotEquals(resultado1.get(0).getId(), resultado2.get(0).getId());
+
+	}
+
+	@Test
+	void deveListarPedidosDoMaisRecenteParaOMaisAntigo() {
+
+		String email = "ordenacao@email.com";
+
+		AppUser user = new AppUser(null, "Eric", email, "123456", Role.USER);
+
+		AppUser usuarioSalvo = userRepository.save(user);
+
+		Order order1 = new Order(null, usuarioSalvo, LocalDateTime.of(2026, 12, 10, 10, 0), OrderStatus.CREATED,
+				BigDecimal.ZERO, new ArrayList<>());
+
+		Order order2 = new Order(null, usuarioSalvo, LocalDateTime.of(2026, 12, 20, 20, 0), OrderStatus.CREATED,
+				BigDecimal.ZERO, new ArrayList<>());
+
+		Order order3 = new Order(null, usuarioSalvo, LocalDateTime.of(2026, 12, 15, 15, 0), OrderStatus.CREATED,
+				BigDecimal.ZERO, new ArrayList<>());
+
+		Order pedido1Salvo = orderRepository.save(order1);
+
+		Order pedido2Salvo = orderRepository.save(order2);
+
+		Order pedido3Salvo = orderRepository.save(order3);
+
+		List<OrderResponse> resultado = orderService.findMyOrders(email);
+
+		assertEquals(3, resultado.size());
+
+		assertEquals(pedido2Salvo.getId(), resultado.get(0).getId());
+
+		assertEquals(pedido3Salvo.getId(), resultado.get(1).getId());
+
+		assertEquals(pedido1Salvo.getId(), resultado.get(2).getId());
+
+		assertEquals(pedido2Salvo.getDataCriacao(), resultado.get(0).getDataCriacao());
+
+		assertEquals(pedido3Salvo.getDataCriacao(), resultado.get(1).getDataCriacao());
+
+		assertEquals(pedido1Salvo.getDataCriacao(), resultado.get(2).getDataCriacao());
+
+	}
+
 }
