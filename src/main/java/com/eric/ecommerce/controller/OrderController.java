@@ -13,6 +13,9 @@ import com.eric.ecommerce.dto.OrderResponse;
 import com.eric.ecommerce.model.Order;
 import com.eric.ecommerce.service.OrderService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 
 @RestController
@@ -39,6 +42,9 @@ public class OrderController {
 
 	}
 
+	@Operation(summary = "Listar meus pedidos", description = "Retorna os pedidos do usuário autenticado, ordenados do mais recente para o mais antigo.")
+	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Pedidos listados com sucesso"),
+			@ApiResponse(responseCode = "401", description = "Usuário não autenticado") })
 	@GetMapping
 	public ResponseEntity<List<OrderResponse>> findMyOrders(Authentication authentication) {
 
