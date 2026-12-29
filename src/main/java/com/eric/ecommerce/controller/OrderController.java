@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -53,6 +54,17 @@ public class OrderController {
 		List<OrderResponse> responses = orderService.findMyOrders(email);
 
 		return ResponseEntity.ok(responses);
+
+	}
+
+	@GetMapping("/{orderId}")
+	public ResponseEntity<OrderResponse> findMyOrderById(Authentication authentication, @PathVariable Integer orderId) {
+
+		String email = authentication.getName();
+
+		OrderResponse response = orderService.findMyOrderById(email, orderId);
+
+		return ResponseEntity.ok(response);
 
 	}
 

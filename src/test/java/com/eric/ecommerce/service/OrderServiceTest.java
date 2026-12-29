@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.eric.ecommerce.dto.OrderResponse;
 import com.eric.ecommerce.exceptions.EmptyCartException;
+import com.eric.ecommerce.exceptions.OrderNotFoundException;
 import com.eric.ecommerce.model.AppUser;
 import com.eric.ecommerce.model.Cart;
 import com.eric.ecommerce.model.CartItem;
@@ -234,6 +236,64 @@ public class OrderServiceTest {
 		assertTrue(resultado.isEmpty());
 
 		verify(orderRepository).findByUser_EmailOrderByDataCriacaoDesc(email);
+
+	}
+
+	@Test
+	void deveBuscarPedidoPorIdComSucesso() {
+
+		String email = "usuario@email.com";
+
+		Integer orderId = 1;
+
+		AppUser user = new AppUser(1, "Eric", email, "123456", Role.USER);
+
+		Order order = new Order(1, user, LocalDateTime.now(), OrderStatus.CREATED, new BigDecimal("7000.00"),
+				new ArrayList<>());
+
+		Product product = new Product(1, null, "Notebook", new BigDecimal("3500.00"));
+
+		OrderItem item = new OrderItem(1, order, product, 2, new BigDecimal("3500.00"));
+
+		order.getItems().add(item);
+
+		when(orderRepository.findByIdAndUser_Email(orderId, email)).thenReturn(Optional.of(order));
+
+		OrderResponse resultado = orderService.findMyOrderById(email, orderId);
+
+		assertEquals(orderId, resultado.getId());
+
+		assertEquals(OrderStatus.CREATED, resultado.getStatus());
+
+		assertEquals(new BigDecimal("7000.00"), resultado.getTotal());
+
+		assertEquals(1, resultado.getItems().size());
+
+		assertEquals("Notebook", resultado.getItems().get(0).getNome());
+
+		assertEquals(2, resultado.getItems().get(0).getQuantidade());
+
+		assertEquals(new BigDecimal("7000.00"), resultado.getItems().get(0).getSubtotal());
+
+		verify(orderRepository).findByIdAndUser_Email(orderId, email);
+
+	}
+
+	@Test
+	void deveLancarExcecaoQuandoPedidoNaoForEncontrado() {
+
+		String email = "usuario@email.com";
+
+		Integer orderId = 999;
+
+		when(orderRepository.findByIdAndUser_Email(orderId, email)).thenReturn(Optional.empty());
+
+		OrderNotFoundException exception = assertThrows(OrderNotFoundException.class,
+				() -> orderService.findMyOrderById(email, orderId));
+
+		assertEquals("Pedido não encontrado", exception.getMessage());
+
+		verify(orderRepository).findByIdAndUser_Email(orderId, email);
 
 	}
 

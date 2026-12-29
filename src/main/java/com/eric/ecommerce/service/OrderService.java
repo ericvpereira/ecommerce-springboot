@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.eric.ecommerce.dto.OrderItemResponse;
 import com.eric.ecommerce.dto.OrderResponse;
 import com.eric.ecommerce.exceptions.EmptyCartException;
+import com.eric.ecommerce.exceptions.OrderNotFoundException;
 import com.eric.ecommerce.model.Cart;
 import com.eric.ecommerce.model.CartItem;
 import com.eric.ecommerce.model.Order;
@@ -131,6 +133,17 @@ public class OrderService {
 		}
 
 		return responses;
+
+	}
+
+	@Transactional(readOnly = true)
+	public OrderResponse findMyOrderById(String email, Integer orderId) {
+
+		Optional<Order> orderOptional = orderRepository.findByIdAndUser_Email(orderId, email);
+
+		Order order = orderOptional.orElseThrow(() -> new OrderNotFoundException("Pedido não encontrado"));
+
+		return toResponse(order);
 
 	}
 

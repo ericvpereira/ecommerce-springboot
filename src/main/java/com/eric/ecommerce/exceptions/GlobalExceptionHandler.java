@@ -148,4 +148,16 @@ public class GlobalExceptionHandler {
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(apiError);
 	}
 
+	@ExceptionHandler(OrderNotFoundException.class)
+	public ResponseEntity<ApiError> handleOrderNotFound(OrderNotFoundException ex) {
+
+		Map<String, String> map = new HashMap<>();
+		map.put("order", ex.getMessage());
+
+		ApiError apiError = new ApiError(HttpStatus.NOT_FOUND.value(), "Pedido não encontrado", map);
+
+		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(apiError);
+
+	}
+
 }
