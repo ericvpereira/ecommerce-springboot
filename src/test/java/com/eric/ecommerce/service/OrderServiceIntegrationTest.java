@@ -19,6 +19,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import com.eric.ecommerce.dto.OrderResponse;
+import com.eric.ecommerce.exceptions.OrderNotFoundException;
 import com.eric.ecommerce.model.AppUser;
 import com.eric.ecommerce.model.Cart;
 import com.eric.ecommerce.model.CartItem;
@@ -266,6 +267,50 @@ public class OrderServiceIntegrationTest {
 		assertEquals(pedido3Salvo.getDataCriacao(), resultado.get(1).getDataCriacao());
 
 		assertEquals(pedido1Salvo.getDataCriacao(), resultado.get(2).getDataCriacao());
+
+	}
+
+	@Test
+	void deveImpedirConsultaDePedidoPertencenteAOutroUsuario() {
+
+		String email1 = "eric@pedido.com";
+
+		String email2 = "joao@pedido.com";
+
+		AppUser user1 = new AppUser(null, "Eric", email1, "123456", Role.USER);
+
+		userRepository.save(user1);
+
+		AppUser user2 = new AppUser(null, "João", email2, "123456", Role.USER);
+
+		userRepository.save(user2);
+
+		Categoria categoria = new Categoria(null, "Computadores");
+
+		Categoria categoriaSalva = categoriaRepository.save(categoria);
+
+		Product notebook = new Product(null, categoriaSalva, "Notebook", new BigDecimal("3500.00"));
+
+		Product notebookSalvo = productRepository.save(notebook);
+
+		cartService.addProduct(email1, notebookSalvo.getId(), 2);
+
+		Order order = orderService.checkout(email1);
+
+		Integer orderId = order.getId();
+
+		OrderResponse resultado = orderService.findMyOrderById(email1, orderId);
+
+		assertEquals(orderId, resultado.getId());
+
+		assertEquals(OrderStatus.CREATED, resultado.getStatus());
+
+		assertEquals(0, new BigDecimal("7000.00").compareTo(resultado.getTotal()));
+
+		OrderNotFoundException exception = assertThrows(OrderNotFoundException.class,
+				() -> orderService.findMyOrderById(email2, orderId));
+
+		assertEquals("Pedido não encontrado", exception.getMessage());
 
 	}
 

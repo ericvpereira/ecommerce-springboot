@@ -31,6 +31,7 @@ import com.eric.ecommerce.dto.CartResponse;
 import com.eric.ecommerce.dto.CategoriaDTO;
 import com.eric.ecommerce.dto.OrderItemResponse;
 import com.eric.ecommerce.dto.OrderResponse;
+import com.eric.ecommerce.exceptions.OrderNotFoundException;
 import com.eric.ecommerce.model.AppUser;
 import com.eric.ecommerce.model.Cart;
 import com.eric.ecommerce.model.Order;
@@ -214,6 +215,42 @@ public class SecurityAuthorizationTest {
 		mockMvc.perform(get("/api/orders/{orderId}", orderId)).andExpect(status().isUnauthorized());
 
 		verifyNoInteractions(orderService);
+
+	}
+
+	@Test
+	@WithMockUser(username = "user@email.com", roles = "USER")
+	void devePermitirBuscarPedidoPorIdParaUsuarioAutenticado() throws Exception {
+
+		String email = "user@email.com";
+
+		Integer orderId = 1;
+
+		OrderResponse response = new OrderResponse(1, LocalDateTime.now(), OrderStatus.CREATED,
+				new BigDecimal("7000.00"), List.of());
+
+		when(orderService.findMyOrderById(email, orderId)).thenReturn(response);
+
+		mockMvc.perform(get("/api/orders/{orderId}", orderId)).andExpect(status().isOk());
+
+		verify(orderService).findMyOrderById(email, orderId);
+
+	}
+
+	@Test
+	@WithMockUser(username = "outro@email.com", roles = "USER")
+	void deveRetornar404AoBuscarPedidoDeOutroUsuario() throws Exception {
+
+		String email = "outro@email.com";
+
+		Integer orderId = 1;
+
+		when(orderService.findMyOrderById(email, orderId))
+				.thenThrow(new OrderNotFoundException("Pedido não encontrado"));
+
+		mockMvc.perform(get("/api/orders/{orderId}", orderId)).andExpect(status().isNotFound());
+
+		verify(orderService).findMyOrderById(email, orderId);
 
 	}
 
