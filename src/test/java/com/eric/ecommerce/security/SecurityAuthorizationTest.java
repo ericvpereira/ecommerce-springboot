@@ -206,4 +206,15 @@ public class SecurityAuthorizationTest {
 
 	}
 
+	@Test
+	void deveRetornar401AoBuscarPedidoPorIdSemAutenticacao() throws Exception {
+
+		Integer orderId = 1;
+
+		mockMvc.perform(get("/api/orders/{orderId}", orderId)).andExpect(status().isUnauthorized());
+
+		verifyNoInteractions(orderService);
+
+	}
+
 }
