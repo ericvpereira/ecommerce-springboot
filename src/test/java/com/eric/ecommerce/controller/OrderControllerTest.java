@@ -22,8 +22,10 @@ import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.eric.ecommerce.dto.OrderItemResponse;
 import com.eric.ecommerce.dto.OrderResponse;
 import com.eric.ecommerce.exceptions.EmptyCartException;
+import com.eric.ecommerce.exceptions.OrderNotFoundException;
 import com.eric.ecommerce.model.AppUser;
 import com.eric.ecommerce.model.Order;
 import com.eric.ecommerce.model.OrderStatus;
@@ -131,6 +133,57 @@ public class OrderControllerTest {
 				.andExpect(jsonPath("$.length()").value(0));
 
 		verify(orderService).findMyOrders(email);
+
+	}
+
+	@Test
+	void deveBuscarPedidoPorIdComSucesso() throws Exception {
+
+		String email = "usuario@email.com";
+
+		Integer orderId = 1;
+
+		OrderItemResponse itemResponse = new OrderItemResponse(1, "Notebook", new BigDecimal("3500.00"), 2,
+				new BigDecimal("7000.00"));
+
+		OrderResponse response = new OrderResponse(orderId, LocalDateTime.now(), OrderStatus.CREATED,
+				new BigDecimal("7000.00"), List.of(itemResponse));
+
+		when(orderService.findMyOrderById(email, orderId)).thenReturn(response);
+
+		TestingAuthenticationToken authentication = new TestingAuthenticationToken(email, null, "ROLE_USER");
+
+		mockMvc.perform(get("/api/orders/{orderId}", orderId).principal(authentication)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.id").value(1)).andExpect(jsonPath("$.status").value("CREATED"))
+				.andExpect(jsonPath("$.total").value(7000.00)).andExpect(jsonPath("$.items.length()").value(1))
+				.andExpect(jsonPath("$.items[0].productId").value(1))
+				.andExpect(jsonPath("$.items[0].nome").value("Notebook"))
+				.andExpect(jsonPath("$.items[0].quantidade").value(2))
+				.andExpect(jsonPath("$.items[0].subtotal").value(7000.00))
+				.andExpect(jsonPath("$.items[0].precoUnitario").value(3500.00));
+
+		verify(orderService).findMyOrderById(email, orderId);
+
+	}
+
+	@Test
+	void deveRetornarNotFoundQuandoPedidoNaoForEncontrado() throws Exception {
+
+		String email = "usuario@email.com";
+
+		Integer orderId = 999;
+
+		when(orderService.findMyOrderById(email, orderId))
+				.thenThrow(new OrderNotFoundException("Pedido não encontrado"));
+
+		TestingAuthenticationToken authentication = new TestingAuthenticationToken(email, null, "ROLE_USER");
+
+		mockMvc.perform(get("/api/orders/{orderId}", orderId).principal(authentication))
+				.andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.message").value("Pedido não encontrado"))
+				.andExpect(jsonPath("$.errors.order").value("Pedido não encontrado"));
+
+		verify(orderService).findMyOrderById(email, orderId);
 
 	}
 
