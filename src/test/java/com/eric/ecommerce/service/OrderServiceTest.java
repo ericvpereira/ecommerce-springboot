@@ -297,4 +297,34 @@ public class OrderServiceTest {
 
 	}
 
+	@Test
+	void deveAtualizarStatusDeCreatedParaPaidComSucesso() {
+
+		Integer orderId = 1;
+
+		AppUser user = new AppUser(1, "Eric", "usuario@email.com", "123456", Role.USER);
+
+		Order order = new Order(orderId, user, LocalDateTime.now(), OrderStatus.CREATED, new BigDecimal("7000.00"),
+				new ArrayList<>());
+
+		when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+
+		when(orderRepository.save(order)).thenReturn(order);
+
+		OrderResponse resultado = orderService.updateStatus(orderId, OrderStatus.PAID);
+
+		assertEquals(orderId, resultado.getId());
+
+		assertEquals(OrderStatus.PAID, resultado.getStatus());
+
+		assertEquals(OrderStatus.PAID, order.getStatus());
+
+		assertEquals(new BigDecimal("7000.00"), resultado.getTotal());
+
+		verify(orderRepository).findById(orderId);
+
+		verify(orderRepository).save(order);
+
+	}
+
 }

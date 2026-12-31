@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.eric.ecommerce.dto.OrderItemResponse;
 import com.eric.ecommerce.dto.OrderResponse;
 import com.eric.ecommerce.exceptions.EmptyCartException;
+import com.eric.ecommerce.exceptions.InvalidOrderStatusTransitionException;
 import com.eric.ecommerce.exceptions.OrderNotFoundException;
 import com.eric.ecommerce.model.Cart;
 import com.eric.ecommerce.model.CartItem;
@@ -144,6 +145,41 @@ public class OrderService {
 		Order order = orderOptional.orElseThrow(() -> new OrderNotFoundException("Pedido não encontrado"));
 
 		return toResponse(order);
+
+	}
+
+	private void validateStatusTransition(OrderStatus currentStatus, OrderStatus newStatus) {
+
+		if (currentStatus == OrderStatus.CREATED && newStatus == OrderStatus.PAID) {
+
+			return;
+
+		}
+
+		if (currentStatus == OrderStatus.PAID && newStatus == OrderStatus.COMPLETED) {
+
+			return;
+
+		}
+
+		throw new InvalidOrderStatusTransitionException(
+				"Não é possível alterar o status de " + currentStatus + " para " + newStatus);
+
+	}
+
+	@Transactional
+	public OrderResponse updateStatus(Integer orderId, OrderStatus newStatus) {
+
+		Order order = orderRepository.findById(orderId)
+				.orElseThrow(() -> new OrderNotFoundException("Pedido não encontrado"));
+
+		validateStatusTransition(order.getStatus(), newStatus);
+
+		order.setStatus(newStatus);
+
+		Order pedidoSalvo = orderRepository.save(order);
+
+		return toResponse(pedidoSalvo);
 
 	}
 

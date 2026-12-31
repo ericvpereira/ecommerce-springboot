@@ -41,6 +41,8 @@ public class SecurityConfig {
 						.requestMatchers(HttpMethod.GET, "/api/products/**", "/api/categories/**")
 						.hasAnyRole("USER", "ADMIN")
 
+						.requestMatchers(HttpMethod.PATCH, "/api/orders/*/status").hasRole("ADMIN")
+
 						.requestMatchers(HttpMethod.POST, "/api/products/**", "/api/categories/**").hasRole("ADMIN")
 
 						.requestMatchers(HttpMethod.PUT, "/api/products/**", "/api/categories/**").hasRole("ADMIN")

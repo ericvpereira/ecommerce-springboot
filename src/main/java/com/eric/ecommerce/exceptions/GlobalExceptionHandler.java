@@ -160,4 +160,16 @@ public class GlobalExceptionHandler {
 
 	}
 
+	@ExceptionHandler(InvalidOrderStatusTransitionException.class)
+	public ResponseEntity<ApiError> handleInvalidOrderStatusTransition(InvalidOrderStatusTransitionException ex) {
+
+		Map<String, String> map = new HashMap<>();
+		map.put("status", ex.getMessage());
+
+		ApiError apiError = new ApiError(HttpStatus.CONFLICT.value(), "Transição de status inválida", map);
+
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(apiError);
+
+	}
+
 }
