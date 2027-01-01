@@ -23,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.eric.ecommerce.dto.OrderResponse;
 import com.eric.ecommerce.exceptions.EmptyCartException;
+import com.eric.ecommerce.exceptions.InvalidOrderStatusTransitionException;
 import com.eric.ecommerce.exceptions.OrderNotFoundException;
 import com.eric.ecommerce.model.AppUser;
 import com.eric.ecommerce.model.Cart;
@@ -324,6 +325,179 @@ public class OrderServiceTest {
 		verify(orderRepository).findById(orderId);
 
 		verify(orderRepository).save(order);
+
+	}
+
+	@Test
+	void deveAtualizarStatusDePaidParaCompletedComSucesso() {
+
+		Integer orderId = 1;
+
+		AppUser user = new AppUser(1, "Eric", "usuario@email.com", "123456", Role.USER);
+
+		Order order = new Order(orderId, user, LocalDateTime.now(), OrderStatus.PAID, new BigDecimal("7000.00"),
+				new ArrayList<>());
+
+		when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+
+		when(orderRepository.save(order)).thenReturn(order);
+
+		OrderResponse resultado = orderService.updateStatus(orderId, OrderStatus.COMPLETED);
+
+		assertEquals(orderId, resultado.getId());
+
+		assertEquals(OrderStatus.COMPLETED, resultado.getStatus());
+
+		assertEquals(OrderStatus.COMPLETED, order.getStatus());
+
+		assertEquals(new BigDecimal("7000.00"), resultado.getTotal());
+
+		verify(orderRepository).findById(orderId);
+
+		verify(orderRepository).save(order);
+
+	}
+
+	@Test
+	void deveImpedirTransicaoDeCreatedParaCompleted() {
+
+		Integer orderId = 1;
+
+		AppUser user = new AppUser(1, "Eric", "usuario@email.com", "123456", Role.USER);
+
+		Order order = new Order(orderId, user, LocalDateTime.now(), OrderStatus.CREATED, new BigDecimal("7000.00"),
+				new ArrayList<>());
+
+		when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+
+		InvalidOrderStatusTransitionException exception = assertThrows(InvalidOrderStatusTransitionException.class,
+				() -> orderService.updateStatus(orderId, OrderStatus.COMPLETED));
+
+		assertEquals("Não é possível alterar o status de CREATED para COMPLETED", exception.getMessage());
+
+		assertEquals(OrderStatus.CREATED, order.getStatus());
+
+		verify(orderRepository).findById(orderId);
+
+		verify(orderRepository, never()).save(any(Order.class));
+
+	}
+
+	@Test
+	void deveImpedirTransicaoDePaidParaCreated() {
+
+		Integer orderId = 1;
+
+		AppUser user = new AppUser(1, "Eric", "usuario@email.com", "123456", Role.USER);
+
+		Order order = new Order(orderId, user, LocalDateTime.now(), OrderStatus.PAID, new BigDecimal("7000.00"),
+				new ArrayList<>());
+
+		when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+
+		InvalidOrderStatusTransitionException exception = assertThrows(InvalidOrderStatusTransitionException.class,
+				() -> orderService.updateStatus(orderId, OrderStatus.CREATED));
+
+		assertEquals("Não é possível alterar o status de PAID para CREATED", exception.getMessage());
+
+		assertEquals(OrderStatus.PAID, order.getStatus());
+
+		verify(orderRepository).findById(orderId);
+
+		verify(orderRepository, never()).save(any(Order.class));
+
+	}
+
+	@Test
+	void deveImpedirAlteracaoDePedidoConcluido() {
+
+		Integer orderId = 1;
+
+		AppUser user = new AppUser(1, "Eric", "usuario@email.com", "123456", Role.USER);
+
+		Order order = new Order(orderId, user, LocalDateTime.now(), OrderStatus.COMPLETED, new BigDecimal("7000.00"),
+				new ArrayList<>());
+
+		when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+
+		InvalidOrderStatusTransitionException exception = assertThrows(InvalidOrderStatusTransitionException.class,
+				() -> orderService.updateStatus(orderId, OrderStatus.PAID));
+
+		assertEquals("Não é possível alterar o status de COMPLETED para PAID", exception.getMessage());
+
+		assertEquals(OrderStatus.COMPLETED, order.getStatus());
+
+		verify(orderRepository).findById(orderId);
+
+		verify(orderRepository, never()).save(any(Order.class));
+
+	}
+
+	@Test
+	void deveImpedirAlteracaoDePedidoCancelado() {
+
+		Integer orderId = 1;
+
+		AppUser user = new AppUser(1, "Eric", "usuario@email.com", "123456", Role.USER);
+
+		Order order = new Order(orderId, user, LocalDateTime.now(), OrderStatus.CANCELLED, new BigDecimal("7000.00"),
+				new ArrayList<>());
+
+		when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+
+		InvalidOrderStatusTransitionException exception = assertThrows(InvalidOrderStatusTransitionException.class,
+				() -> orderService.updateStatus(orderId, OrderStatus.PAID));
+
+		assertEquals("Não é possível alterar o status de CANCELLED para PAID", exception.getMessage());
+
+		assertEquals(OrderStatus.CANCELLED, order.getStatus());
+
+		verify(orderRepository).findById(orderId);
+
+		verify(orderRepository, never()).save(any(Order.class));
+
+	}
+
+	@Test
+	void deveImpedirAtualizacaoParaMesmoStatus() {
+
+		Integer orderId = 1;
+
+		AppUser user = new AppUser(1, "Eric", "usuario@email.com", "123456", Role.USER);
+
+		Order order = new Order(orderId, user, LocalDateTime.now(), OrderStatus.PAID, new BigDecimal("7000.00"),
+				new ArrayList<>());
+
+		when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+
+		InvalidOrderStatusTransitionException exception = assertThrows(InvalidOrderStatusTransitionException.class,
+				() -> orderService.updateStatus(orderId, OrderStatus.PAID));
+
+		assertEquals("Não é possível alterar o status de PAID para PAID", exception.getMessage());
+
+		assertEquals(OrderStatus.PAID, order.getStatus());
+
+		verify(orderRepository).findById(orderId);
+
+		verify(orderRepository, never()).save(any(Order.class));
+
+	}
+
+	@Test
+	void deveLancarExcecaoAoAtualizarPedidoInexistente() {
+
+		Integer orderId = 999;
+
+		when(orderRepository.findById(orderId)).thenReturn(Optional.empty());
+
+		OrderNotFoundException exception = assertThrows(OrderNotFoundException.class,
+				() -> orderService.updateStatus(orderId, OrderStatus.PAID));
+
+		assertEquals("Pedido não encontrado", exception.getMessage());
+
+		verify(orderRepository).findById(orderId);
+
+		verify(orderRepository, never()).save(any(Order.class));
 
 	}
 
